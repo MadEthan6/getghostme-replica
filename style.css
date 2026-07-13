@@ -1,0 +1,157 @@
+/* Modern, Premium Stylesheet for GhostMe Replica */
+
+:root {
+  --background: #121418;
+  --gray-950: #0c0e12;
+  --gray-900: #11151b;
+  --gray-800: #161a22;
+  --gray-700: #222a36;
+  --text-white: #ffffff;
+  --text-gray: rgba(255, 255, 255, 0.7);
+  --text-light-gray: rgba(255, 255, 255, 0.5);
+  --green: #00c853;
+  --green-glow: rgba(0, 200, 83, 0.15);
+  --font-family: 'Poppins', sans-serif;
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-sm: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--text-white);
+  font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Utilities */
+.container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Background effects */
+.bg-grid-pattern {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+.radial-mask {
+  background: radial-gradient(ellipse at center, transparent 0%, transparent 40%, rgba(18, 20, 24, 0.6) 60%, rgba(18, 20, 24, 0.9) 75%, rgba(18, 20, 24, 1) 100%);
+}
+
+.header-blur {
+  background-color: rgba(18, 20, 24, 0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Typography & Gradient text */
+.text-gradient-green {
+  background: linear-gradient(135deg, #00c853 0%, #00e676 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Hover scales */
+a, button {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Buttons */
+.hover\:scale-95:hover {
+  transform: scale(0.95);
+}
+
+/* Cards & Layout */
+.border-glow-popular {
+  box-shadow: 0 0 20px rgba(0, 200, 83, 0.1);
+  position: relative;
+}
+
+.border-glow-popular::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--green) 0%, rgba(0, 200, 83, 0.1) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.delay-100 {
+  animation-delay: 0.1s;
+}
+
+.delay-200 {
+  animation-delay: 0.2s;
+}
+
+.delay-300 {
+  animation-delay: 0.3s;
+}
+
+/* Responsive grid layouts */
+@media (min-width: 640px) {
+  .sm\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .lg\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lg\:grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Map Simulation Mock Style details */
+.bg-white\/2\.5 {
+  background-color: rgba(255, 255, 255, 0.025);
+}
+
+.bg-white\/2 {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* FAQ Hover & Interactive enhancements */
+.p-6:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* Color definitions */
+.text-green {
+  color: var(--green);
+}

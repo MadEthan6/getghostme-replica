@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GhostMe - Interactive Location Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Dashboard specific overrides */
+    .dash-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      height: calc(100vh - 5rem);
+      margin-top: 5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    @media (max-width: 768px) {
+      .dash-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .map-container {
+        height: 400px;
+      }
+    }
+    
+    .sidebar {
+      background-color: #0c0e12;
+      padding: 1.5rem;
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-col: column;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+    }
+    
+    .map-container {
+      position: relative;
+      background-color: #121418;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .input-dark {
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #fff;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      outline: none;
+      width: 100%;
+      font-family: inherit;
+    }
+    
+    .input-dark:focus {
+      border-color: var(--green);
+    }
+    
+    .btn-green {
+      background-color: var(--green);
+      color: #000;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+    }
+    
+    .btn-green:hover {
+      background-color: #00e676;
+      transform: scale(0.98);
+    }
+    
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border-radius: 8px;
+      padding: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+    }
+    
+    .btn-outline:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .log-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      height: 120px;
+      background-color: rgba(12, 14, 18, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      overflow-y: auto;
+    }
+
+    /* Preset list items */
+    .preset-item {
+      padding: 0.75rem;
+      border-radius: 8px;
+      background-color: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      font-size: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .preset-item:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      border-color: rgba(0, 200, 83, 0.3);
+    }
+
+    /* Target pin styling */
+    .target-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .pulse-ring {
+      border: 2px solid var(--green);
+      border-radius: 30px;
+      height: 30px;
+      width: 30px;
+      position: absolute;
+      left: -15px;
+      top: -15px;
+      animation: pulse 1.5s ease-out infinite;
+      opacity: 0;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { opacity: 0.5; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-background antialiased">
+  <div class="flex min-h-screen flex-col">
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 pb-2 header-blur">
+      <div class="min-h-[4.5rem] md:min-h-[5rem] flex items-center">
+        <div class="container relative z-10 mx-auto px-4 sm:px-5 md:px-6 w-full max-w-[56rem]">
+          <nav class="flex w-full items-center justify-between rounded-full py-2 px-4 bg-gray/10 backdrop-blur-md border border-white/5">
+            <a class="flex items-center gap-3" href="index.html">
+              <svg class="w-[40px] h-[37px] text-green" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2A10 10 0 0 0 2 12v9a1 1 0 0 0 1.25.96l2.3-.58a3.96 3.96 0 0 1 2.9.36c1.1.6 2.3.9 3.55.9a10 10 0 0 0 10-10A10 10 0 0 0 12 2zm3.5 11c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm-7 0c-.83 0-1.5-.67-1.5-1.5S7.67 10 8.5 10s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+              </svg>
+              <span class="text-white font-bold text-xl tracking-tight">Ghost<span class="text-green">Me</span></span>
+            </a>
+            <div class="inline-flex items-center gap-3">
+              <a href="index.html" class="text-sm font-medium text-white/80 hover:text-white transition-all py-1 px-3">Exit Demo</a>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dashboard layout -->
+    <div class="dash-layout">
+      <!-- Control Sidebar -->
+      <aside class="sidebar">
+        <div>
+          <h2 class="text-white font-semibold text-lg">Location Spoofing</h2>
+          <p class="text-xs text-white/50">Control telemetry and simulate movements</p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-[11px] font-bold text-white/40 uppercase tracking-wider">Search Target</label>
+          <input id="search-input" type="text" class="input-dark" placeholder="Search address or landmark..." value="Times Square, New York">
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-[11px] font-bold text-white/40 uppercase tracking-wider">Coordinates</label>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="lat-input" type="text" class="input-dark text-xs font-mono" value="40.7580">
+            <input id="lng-input" type="text" class="input-dark text-xs font-mono" value="-73.9855">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-[11px] font-bold text-white/40 uppercase tracking-wider">Movement Speed</label>
+          <div class="grid grid-cols-3 gap-1">
+            <button onclick="setSpeed(5)" class="btn-outline text-[11px] py-1.5">Walking</button>
+            <button onclick="setSpeed(20)" class="btn-outline text-[11px] py-1.5">Cycling</button>
+            <button onclick="setSpeed(60)" class="btn-outline text-[11px] py-1.5">Driving</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button id="start-btn" onclick="toggleSimulation()" class="btn-green">Start Location Spoofing</button>
+          <button id="teleport-btn" onclick="teleport()" class="btn-outline">Teleport Instantly</button>
+        </div>
+
+        <!-- Presets -->
+        <div class="flex flex-col gap-2 mt-2">
+          <label class="text-[11px] font-bold text-white/40 uppercase tracking-wider">Presets</label>
+          <div class="flex flex-col gap-2">
+            <div onclick="selectPreset(37.7749, -122.4194, 'San Francisco')" class="preset-item">
+              <span>San Francisco, CA</span>
+              <span class="text-[10px] text-green">Use</span>
+            </div>
+            <div onclick="selectPreset(40.7580, -73.9855, 'Times Square')" class="preset-item">
+              <span>Times Square, NY</span>
+              <span class="text-[10px] text-green">Use</span>
+            </div>
+            <div onclick="selectPreset(51.5074, -0.1278, 'London')" class="preset-item">
+              <span>London, UK</span>
+              <span class="text-[10px] text-green">Use</span>
+            </div>
+            <div onclick="selectPreset(35.6762, 139.6503, 'Tokyo')" class="preset-item">
+              <span>Tokyo, JP</span>
+              <span class="text-[10px] text-green">Use</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Map Display Area -->
+      <main class="map-container">
+        <!-- Grid/Canvas Visual Simulation -->
+        <div class="absolute inset-0 opacity-20 bg-grid-pattern"></div>
+        <canvas id="map-canvas" class="w-full h-full absolute inset-0"></canvas>
+
+        <!-- Simulated Target Pin -->
+        <div id="target-pin" class="target-pin" style="left: 50%; top: 50%;">
+          <div class="pulse-ring"></div>
+          <svg class="w-8 h-8 text-green drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+          </svg>
+        </div>
+
+        <!-- Float indicators -->
+        <div class="absolute top-4 right-4 bg-black/80 backdrop-blur-md border border-white/10 p-3 rounded-lg text-left z-10 flex flex-col gap-1">
+          <div class="text-[10px] text-white/50 uppercase tracking-wider font-bold">DEVICE TELEMETRY</div>
+          <div class="text-xs font-mono text-white">Status: <span id="telemetry-status" class="text-red-500">DISCONNECTED</span></div>
+          <div class="text-xs font-mono text-white">Device: <span class="text-green">iPhone 16 Pro (iOS 19.1)</span></div>
+          <div class="text-xs font-mono text-white">Speed: <span id="telemetry-speed" class="text-white">0 km/h</span></div>
+        </div>
+
+        <!-- Interactive Info Log panel -->
+        <div class="log-panel" id="log-panel">
+          <div>[SYSTEM] GhostMe interactive demo environment loaded. Ready to simulate GPS location coordinates.</div>
+          <div>[INFO] Device connection: USB detected (developer mode authorized).</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('map-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = canvas.offsetWidth;
+    let height = canvas.height = canvas.offsetHeight;
+    let pinX = width / 2;
+    let pinY = height / 2;
+    let isSimulating = false;
+    let speed = 5; // km/h
+    let simInterval = null;
+    let pathPoints = [];
+
+    // Setup coordinates initially
+    const latInput = document.getElementById('lat-input');
+    const lngInput = document.getElementById('lng-input');
+    const searchInput = document.getElementById('search-input');
+    const startBtn = document.getElementById('start-btn');
+    const telemetryStatus = document.getElementById('telemetry-status');
+    const telemetrySpeed = document.getElementById('telemetry-speed');
+    const targetPin = document.getElementById('target-pin');
+    const logPanel = document.getElementById('log-panel');
+
+    // Handle clicks to set location
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      pinX = e.clientX - rect.left;
+      pinY = e.clientY - rect.top;
+      
+      // Convert canvas x/y back to coordinate offset
+      const newLat = 40.7580 + (height/2 - pinY) * 0.0001;
+      const newLng = -73.9855 + (pinX - width/2) * 0.0001;
+      latInput.value = newLat.toFixed(6);
+      lngInput.value = newLng.toFixed(6);
+      searchInput.value = `Custom Pin (${newLat.toFixed(4)}, ${newLng.toFixed(4)})`;
+
+      updatePinPosition();
+      logMsg(`[INFO] Custom location pin dropped at coordinates: ${newLat.toFixed(6)}, ${newLng.toFixed(6)}`);
+    });
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = canvas.offsetWidth;
+      height = canvas.height = canvas.offsetHeight;
+      updatePinPosition();
+    });
+
+    function logMsg(text) {
+      const div = document.createElement('div');
+      div.textContent = `${new Date().toLocaleTimeString()} ${text}`;
+      logPanel.appendChild(div);
+      logPanel.scrollTop = logPanel.scrollHeight;
+    }
+
+    function updatePinPosition() {
+      targetPin.style.left = pinX + 'px';
+      targetPin.style.top = pinY + 'px';
+    }
+
+    function selectPreset(lat, lng, name) {
+      latInput.value = lat.toFixed(6);
+      lngInput.value = lng.toFixed(6);
+      searchInput.value = name;
+      
+      // Shift pin slightly
+      pinX = width/2 + (lng - (-73.9855)) * 100;
+      pinY = height/2 - (lat - 40.7580) * 100;
+      // Clamp in viewport
+      pinX = Math.max(50, Math.min(width - 50, pinX));
+      pinY = Math.max(50, Math.min(height - 50, pinY));
+
+      updatePinPosition();
+      logMsg(`[PRESET] Loaded target location: ${name} (${lat.toFixed(6)}, ${lng.toFixed(6)})`);
+    }
+
+    function setSpeed(val) {
+      speed = val;
+      telemetrySpeed.textContent = isSimulating ? `${speed} km/h` : '0 km/h';
+      logMsg(`[SPEED] Preset speed changed to ${speed} km/h.`);
+    }
+
+    function toggleSimulation() {
+      if (isSimulating) {
+        clearInterval(simInterval);
+        isSimulating = false;
+        startBtn.textContent = 'Start Location Spoofing';
+        startBtn.style.backgroundColor = 'var(--green)';
+        startBtn.style.color = '#000';
+        telemetryStatus.textContent = 'DISCONNECTED';
+        telemetryStatus.className = 'text-red-500';
+        telemetrySpeed.textContent = '0 km/h';
+        logMsg(`[STOP] GPS Simulation terminated.`);
+      } else {
+        isSimulating = true;
+        startBtn.textContent = 'Stop Spoofing';
+        startBtn.style.backgroundColor = '#ff5f56';
+        startBtn.style.color = '#fff';
+        telemetryStatus.textContent = 'SPOOFING ACTIVE';
+        telemetryStatus.className = 'text-green';
+        telemetrySpeed.textContent = `${speed} km/h`;
+        logMsg(`[START] Location spoofing initialized for ${searchInput.value || 'Custom Pin'}`);
+        
+        // Loop coordinates slightly to simulate path/walking route
+        let step = 0;
+        simInterval = setInterval(() => {
+          step += 0.05;
+          const currentLat = parseFloat(latInput.value) + Math.sin(step) * 0.00005 * (speed / 5);
+          const currentLng = parseFloat(lngInput.value) + Math.cos(step) * 0.00005 * (speed / 5);
+          
+          latInput.value = currentLat.toFixed(6);
+          lngInput.value = currentLng.toFixed(6);
+          
+          // Draw trail on canvas
+          pathPoints.push({x: pinX + Math.cos(step) * 10, y: pinY + Math.sin(step) * 10});
+          if (pathPoints.length > 20) pathPoints.shift();
+
+          logMsg(`[TELEMETRY] Broadcast position to device: ${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`);
+        }, 1000);
+      }
+    }
+
+    function teleport() {
+      const targetLat = parseFloat(latInput.value);
+      const targetLng = parseFloat(lngInput.value);
+      logMsg(`[TELEPORT] Instant relocation broadcast: ${targetLat.toFixed(6)}, ${targetLng.toFixed(6)}`);
+      // Visual feedback ring glow
+      const ring = targetPin.querySelector('.pulse-ring');
+      ring.style.animation = 'none';
+      setTimeout(() => ring.style.animation = 'pulse 1.5s ease-out infinite', 10);
+    }
+
+    // Drawing simulated map elements
+    function drawMap() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Draw target city outline paths to make canvas look like a map overlay
+      ctx.strokeStyle = 'rgba(0, 200, 83, 0.08)';
+      ctx.lineWidth = 2;
+      
+      // Draw grid coordinates
+      ctx.beginPath();
+      for(let i=0; i < width; i += 80) {
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, height);
+      }
+      for(let i=0; i < height; i += 80) {
+        ctx.moveTo(0, i);
+        ctx.lineTo(width, i);
+      }
+      ctx.stroke();
+
+      // Simulated roads
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, height / 3);
+      ctx.lineTo(width, height / 3 + 50);
+      ctx.moveTo(width / 4, 0);
+      ctx.lineTo(width / 4, height);
+      ctx.moveTo(0, height - 100);
+      ctx.lineTo(width, 100);
+      ctx.stroke();
+
+      // Draw path point history trail
+      if (pathPoints.length > 1) {
+        ctx.strokeStyle = 'rgba(0, 200, 83, 0.6)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
+        for(let i = 1; i < pathPoints.length; i++) {
+          ctx.lineTo(pathPoints[i].x, pathPoints[i].y);
+        }
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(drawMap);
+    }
+
+    drawMap();
+  </script>
+</body>
+</html>
